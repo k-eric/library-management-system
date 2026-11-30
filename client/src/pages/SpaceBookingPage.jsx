@@ -2,16 +2,9 @@ import { useState, useEffect } from 'react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-const DEFAULT_SPACES = [
-  { id: 1, name: 'Quiet Study Pod A', capacity: 1 },
-  { id: 2, name: 'Collaborative Room B', capacity: 6 },
-  { id: 3, name: 'Media & Research Lab', capacity: 4 },
-  { id: 4, name: 'Reading Alcove North', capacity: 2 },
-];
-
 export default function SpaceBookingPage() {
-  const [spaces, setSpaces] = useState(DEFAULT_SPACES);
-  const [spaceId, setSpaceId] = useState(String(DEFAULT_SPACES[0].id));
+  const [spaces, setSpaces] = useState([]);
+  const [spaceId, setSpaceId] = useState('');
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('11:00');
@@ -19,25 +12,24 @@ export default function SpaceBookingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
+  const token = localStorage.getItem('token');
 
   useEffect(() => {
-    async function fetchSpaces() {
-      try {
-        const response = await fetch(`${API_URL}/spaces`);
-        if (response.ok) {
-          const data = await response.json();
-          const list = Array.isArray(data) ? data : data.data || [];
-          if (list.length > 0) {
-            setSpaces(list);
-            setSpaceId(String(list[0].id));
-          }
-        }
-      } catch {
-        // Retain default spaces list if endpoint is unavailable
-      }
+  async function loadSpaces() {
+    try {
+      const res = await fetch('http://localhost:3000/spaces', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error('Could not load spaces.');
+      const data = await res.json();
+      setSpaces(data);
+      if (data.length > 0) setSpaceId(data[0].id);
+    } catch (err) {
+      setError(err.message);   // use your existing error state setter
     }
-    fetchSpaces();
-  }, []);
+  }
+  loadSpaces();
+}, [token]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -57,7 +49,6 @@ export default function SpaceBookingPage() {
     setSubmitting(true);
 
     try {
-      const token = localStorage.getItem('token');
       const selectedSpace = spaces.find((s) => String(s.id) === String(spaceId));
 
       const response = await fetch(`${API_URL}/bookings`, {
@@ -67,7 +58,7 @@ export default function SpaceBookingPage() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
-          spaceId: Number(spaceId),
+          spaceId:selectedSpace?.id,
           date,
           startTime,
           endTime,

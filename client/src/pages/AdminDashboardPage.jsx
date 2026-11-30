@@ -17,7 +17,8 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError('');
 
-    const token = localStorage.getItem('token');
+    const token =
+  localStorage.getItem('token') || localStorage.getItem('access_token');
     const headers = {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -64,7 +65,8 @@ export default function AdminDashboardPage() {
     setActionNotice('');
     setError('');
 
-    const token = localStorage.getItem('token');
+    const token =
+  localStorage.getItem('token') || localStorage.getItem('access_token');
 
     try {
       const response = await fetch(`${API_URL}/borrow-requests/${requestId}`, {
